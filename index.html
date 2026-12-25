@@ -31,6 +31,7 @@ li{display:flex;align-items:center;gap:12px;background:var(--blatt);border-left:
 .spaet small{color:#a3260b;font-weight:600}
 .haken{width:44px;height:44px;flex:none;display:grid;place-items:center}
 .haken i{width:26px;height:26px;border:2px solid var(--f);border-radius:50%;display:grid;place-items:center;font-style:normal;color:#fff;font-size:16px}
+.weg{width:44px;height:44px;flex:none;display:grid;place-items:center;color:var(--leise);margin-left:-8px}
 .fertig .haken i{background:var(--f)}.fertig .text{color:var(--leise);text-decoration:line-through}
 .jetzt{gap:8px;min-height:0;padding:4px 0;background:none;border:0;font-size:14px;font-weight:700}
 .jetzt::after{content:"";flex:1;height:3px;background:var(--sonne)}
@@ -146,13 +147,16 @@ const sort=(a,b)=>((a.tag||'9')+(a.zeit||'')).localeCompare((b.tag||'9')+(b.zeit
 const vorbei=x=>x.tag&&(x.tag+(x.zeit||'24'))<(iso(new Date())+new Date().toTimeString().slice(0,5));
 function zeile(x,mitTag){
  const l=el('li',x.art+(x.fertig?' fertig':''));
- if(x.art!='k')l.append(el('span','zeit',x.zeit||''));
+ if(x.art!='k'){const z=el('span','zeit',x.zeit||'');z.onclick=()=>dialog(x);l.append(z)}
  const b=el('button','text',x.text);b.type='button';b.onclick=()=>dialog(x);
  const spaet=x.art=='e'&&!x.fertig&&vorbei(x);if(spaet)l.classList.add('spaet');
  if(x.art!='k')b.append(el('small','',(x.art=='t'?'Termin':'Erinnerung')+(spaet?', noch offen':'')+(mitTag?', '+tagName(x.tag):'')));
  l.append(b);
  const h=el('button','haken');h.type='button';h.setAttribute('aria-pressed',x.fertig);h.setAttribute('aria-label',x.text+' abhaken');h.append(el('i','',x.fertig?'✓':''));
- h.onclick=()=>{x.fertig=!x.fertig;fertigMachen()};l.append(h);return l}
+ h.onclick=()=>{x.fertig=!x.fertig;fertigMachen()};l.append(h);
+ const w=el('button','weg');w.type='button';w.setAttribute('aria-label',x.text+' löschen');w.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
+ w.onclick=()=>loesche(x);l.append(w);return l}
+function loesche(x){D=D.filter(y=>y!=x);fertigMachen();melde(x.text+' gelöscht','Rückgängig',()=>{D.push(x);fertigMachen()})}
 function block(titel,liste,leer,mitTag){const m=$('inhalt');if(titel)m.append(el('h2','',titel));if(!liste.length){m.append(el('p','leer',leer));return}const u=el('ul');liste.forEach(x=>u.append(zeile(x,mitTag)));m.append(u);return u}
 function nebenKnopf(t,f){const b=el('button','neben',t);b.type='button';b.onclick=f;$('inhalt').append(b)}
 function zeige(){
@@ -184,7 +188,7 @@ function artWahl(){const k=$('fArt').value=='k';$('fWann').hidden=k;$('fKal').hi
 $('fArt').onchange=artWahl;$('fZu').onclick=()=>$('dlg').close();
 $('form').onsubmit=()=>{const x=neu($('fArt').value,$('fText').value.trim(),$('fTag').value||iso(new Date()),$('fZeit').value);if(!x.text)return;
  if(offen){const war=offen.tag+offen.zeit;Object.assign(offen,{art:x.art,text:x.text,tag:x.tag,zeit:x.zeit});if(war!=x.tag+x.zeit)delete offen.gemeldet}else D.push(x);if(x.art=='e')darfMelden();fertigMachen();melde('Gespeichert')};
-$('fWeg').onclick=()=>{const x=offen;D=D.filter(y=>y!=x);$('dlg').close();fertigMachen();melde('Gelöscht','Rückgängig',()=>{D.push(x);fertigMachen()})};
+$('fWeg').onclick=()=>{$('dlg').close();loesche(offen)};
 function laden(name,typ,text){const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type:typ}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
 $('fKal').onclick=()=>{const x=offen,d=x.tag.replace(/-/g,''),esc=s=>s.replace(/([\\;,])/g,'\\$1');let von,bis;
  if(x.zeit){const e=new Date(x.tag+'T'+x.zeit);e.setMinutes(e.getMinutes()+(x.art=='t'?60:15));von='DTSTART:'+d+'T'+x.zeit.replace(':','')+'00';bis='DTEND:'+iso(e).replace(/-/g,'')+'T'+zz(e.getHours())+zz(e.getMinutes())+'00'}
