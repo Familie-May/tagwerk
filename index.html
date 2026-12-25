@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tagwerk</title>
+<meta name="theme-color" content="#23345c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{--grund:#eaf0f8;--blatt:#fff;--tinte:#1d2947;--leise:#566381;--linie:#cfd9e8;--nacht:#23345c;--sonne:#ffc93c;--termin:#2f6fd0;--erinnerung:#c2410c;--einkauf:#1f7a4d;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--grund);color:var(--tinte);font:17px/1.45 system-ui,Roboto,sans-serif;padding-bottom:190px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--sonne);outline-offset:2px}
+[hidden]{display:none!important}
+header{background:var(--nacht);color:#fff;padding:26px 20px 20px}
+header h1{margin:0;font-size:32px;line-height:1.15;font-weight:750;letter-spacing:-.02em}
+header p{margin:6px 0 0;color:#d3ddf2}
+#inst{background:var(--sonne);padding:12px 16px;display:flex;gap:12px;align-items:center}#inst p{margin:0;flex:1}#inst button{background:var(--nacht);color:#fff;border-radius:8px;min-height:48px;padding:0 18px;font-weight:700}
+main{max-width:640px;margin:0 auto;padding:18px 16px}
+h2{font-size:20px;margin:26px 0 8px}h2:first-child{margin-top:4px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:12px;background:var(--blatt);border-left:6px solid var(--f,var(--linie));border-bottom:1px solid var(--linie);padding:6px 6px 6px 10px;min-height:60px}
+.t{--f:var(--termin)}.e{--f:var(--erinnerung)}.k{--f:var(--einkauf)}
+.zeit{width:52px;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
+.text{flex:1;min-width:0;text-align:left;padding:8px 0;overflow-wrap:anywhere}
+.text small{display:block;color:var(--leise);font-size:14px}
+.spaet small{color:#a3260b;font-weight:600}
+.haken{width:44px;height:44px;flex:none;display:grid;place-items:center}
+.haken i{width:26px;height:26px;border:2px solid var(--f);border-radius:50%;display:grid;place-items:center;font-style:normal;color:#fff;font-size:16px}
+.fertig .haken i{background:var(--f)}.fertig .text{color:var(--leise);text-decoration:line-through}
+.jetzt{gap:8px;min-height:0;padding:4px 0;background:none;border:0;font-size:14px;font-weight:700}
+.jetzt::after{content:"";flex:1;height:3px;background:var(--sonne)}
+.leer{color:var(--leise);margin:0;padding:6px 0}
+.neben{color:var(--nacht);text-decoration:underline;padding:12px 0;margin-right:20px;text-underline-offset:3px}
+.unten{position:fixed;inset:auto 0 0;background:var(--blatt);border-top:1px solid var(--linie);padding:10px 12px calc(6px + env(safe-area-inset-bottom))}
+.unten>*{max-width:640px;margin:0 auto}
+form.schnell{display:flex;gap:8px}
+.schnell input{flex:1;min-width:0;height:54px;border:2px solid var(--linie);border-radius:27px;padding:0 18px;background:#fff}
+.rund{width:54px;height:54px;border-radius:50%;background:var(--sonne);flex:none;display:grid;place-items:center}
+.rund svg{width:26px;height:26px}
+.hoert{background:#d92d20;color:#fff}
+nav{display:flex;margin-top:6px!important}
+nav button{flex:1;min-height:48px;padding:8px 2px;font-size:15px;color:var(--leise);border-bottom:4px solid transparent}
+nav [aria-current=page]{color:var(--tinte);font-weight:700;border-color:var(--sonne)}
+#meldung{position:fixed;left:12px;right:12px;bottom:calc(140px + env(safe-area-inset-bottom));max-width:616px;margin:auto;background:var(--tinte);color:#fff;border-radius:10px;padding:12px 16px;display:flex;gap:12px;align-items:center}
+#meldung span{flex:1}#meldung button{color:var(--sonne);font-weight:700;padding:8px}
+dialog{width:min(94vw,460px);border:0;border-radius:16px;padding:20px;color:var(--tinte)}
+dialog::backdrop{background:#1d2947aa}
+dialog h2{margin:0 0 12px}
+label{display:block;font-size:15px;margin:12px 0 0;color:var(--leise)}
+label input,label select{display:block;width:100%;height:50px;border:2px solid var(--linie);border-radius:8px;padding:0 12px;margin-top:4px;background:#fff;color:var(--tinte);font-size:17px}
+.paar{display:flex;gap:10px}.paar label{flex:1;min-width:0}
+.knoepfe{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.knoepfe button{min-height:48px;padding:0 16px;border-radius:8px;border:2px solid var(--linie)}
+.knoepfe .haupt{background:var(--nacht);border-color:var(--nacht);color:#fff;flex:1}
+</style>
+</head>
+<body>
+<header><h1 id="titel"></h1><p id="stand"></p></header>
+<div id="inst" hidden><p></p><button type="button">Installieren</button></div>
+<main id="inhalt"></main>
+<div id="meldung" role="status" hidden><span></span><button type="button"></button></div>
+<div class="unten">
+<form class="schnell" id="schnell"><input id="feld" aria-label="Neuer Eintrag" placeholder="Schreib oder sprich" autocomplete="off" enterkeyhint="done">
+<button class="rund" id="mikro" type="button" aria-label="Sprechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></form>
+<nav id="nav"><button data-s="heute">Heute</button><button data-s="einkauf">Einkauf</button><button data-s="termine">Termine</button><button data-s="erinnerungen">Erinnern</button></nav>
+</div>
+<dialog id="dlg"><form method="dialog" id="form"><h2 id="dtitel"></h2>
+<label>Was?<input id="fText" required></label>
+<label>Wohin?<select id="fArt"><option value="t">Termin</option><option value="e">Erinnerung</option><option value="k">Einkaufsliste</option></select></label>
+<div class="paar" id="fWann"><label>Tag<input id="fTag" type="date"></label><label>Uhrzeit<input id="fZeit" type="time"></label></div>
+<div class="knoepfe"><button class="haupt" value="ok">Speichern</button><button type="button" id="fKal">In den Handy-Kalender</button><button type="button" id="fWeg">Löschen</button><button type="button" id="fZu">Abbrechen</button></div>
+</form></dialog>
+<script>
+const $=i=>document.getElementById(i),KEY='tagwerk1';
+let D=[],seite='heute',offen=null,kaputt=false;
+try{D=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){kaputt=true}
+function sichern(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){melde('Speichern hat nicht geklappt. Ist der Handyspeicher voll?')}}
+const zz=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+zz(d.getMonth()+1)+'-'+zz(d.getDate());
+const plus=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const TAGE=['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'];
+const MON=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'];
+const ZAHL={ein:1,eins:1,eine:1,einem:1,einer:1,zwei:2,drei:3,vier:4,fünf:5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,zwölf:12};
+const Z='(\\d{1,2}|'+Object.keys(ZAHL).sort((a,b)=>b.length-a.length).join('|')+')',zahl=s=>ZAHL[s.toLowerCase()]||+s;
+const R=s=>new RegExp('(?<![\\p{L}\\d])(?:'+s+')(?![\\p{L}\\d])','iu');
+function verstehe(roh,jetzt=new Date()){
+ let t=' '+roh.trim().replace(/[.!?]+$/,'')+' ',tag=null,zeit=null,m;
+ const nimm=re=>{const x=t.match(re);if(x)t=t.replace(x[0],' ');return x};
+ const kauf=R('einkaufsliste|einkaufszettel|einkaufen|kaufen|kaufe|kauf|besorgen|wir brauchen|ich brauche').test(t);
+ const erin=R('erinner\\w*|denk\\w* (?:bitte )?(?:daran|dran|an)').test(t),term=R('termine?').test(t);
+ if(kauf&&!erin&&!term){
+  t=t.replace(R('(?:bitte )?(?:setze?|schreibe?|packe?|tue?|mach|füge?)'),' ').replace(R('(?:noch )?(?:auf|zu|zur|in) (?:die |den |der |meine |unsere )?(?:einkaufsliste|einkaufszettel)(?: hinzu)?'),' ').replace(R('einkaufsliste|einkaufszettel|einkaufen|kaufen|kaufe|kauf|besorgen|wir brauchen|ich brauche'),' ').replace(R('wir müssen|ich muss'),' ').replace(R('noch'),' ').replace(R('bitte'),' ');
+  return{art:'k',texte:teile(t)};
+ }
+ if(m=nimm(R('in '+Z+' (minuten?|stunden?)'))){const d=new Date(+jetzt+zahl(m[1])*(/^m/i.test(m[2])?6e4:36e5));tag=iso(d);zeit=zz(d.getHours())+':'+zz(d.getMinutes())}
+ else if(nimm(R('in einer halben stunde'))){const d=new Date(+jetzt+18e5);tag=iso(d);zeit=zz(d.getHours())+':'+zz(d.getMinutes())}
+ else{
+  let h=null,min=0;
+  if(m=nimm(R('(?:um |ab )?halb '+Z+'(?: uhr)?'))){h=(zahl(m[1])+23)%24;min=30}
+  else if(m=nimm(R('(?:um |ab )?viertel (vor|nach) '+Z+'(?: uhr)?'))){h=zahl(m[2]);min=15;if(/vor/i.test(m[1])){h=(h+23)%24;min=45}}
+  else if(m=nimm(R('(?:um |ab )?(\\d{1,2}):(\\d{2})(?: uhr)?'))){h=+m[1];min=+m[2]}
+  else if(m=nimm(R('(?:um |ab )?'+Z+' uhr(?: (\\d{1,2}))?'))){h=zahl(m[1]);min=+(m[2]||0)}
+  else if(m=nimm(R('um '+Z)))h=zahl(m[1]);
+  const datum=(d,mo,j)=>{const x=new Date(+(j||jetzt.getFullYear()),mo,d);if(x.getMonth()!=mo||x.getDate()!=d)return null;if(!j&&iso(x)<iso(jetzt))x.setFullYear(x.getFullYear()+1);return iso(x)};
+  if(m=nimm(R('in '+Z+' (tag|tagen|wochen?)')))tag=iso(plus(jetzt,zahl(m[1])*(/^w/i.test(m[2])?7:1)));
+  else if(m=nimm(R('(?:am )?(\\d{1,2})\\. ?('+MON.join('|')+')(?: (\\d{4}))?')))tag=datum(+m[1],MON.indexOf(m[2].toLowerCase()),m[3]);
+  else if(m=nimm(/(?:am )?(?<!\d)(\d{1,2})\.(\d{1,2})\.(\d{4})?/i))tag=datum(+m[1],m[2]-1,m[3]);
+  if(nimm(R('heute'))&&!tag)tag=iso(jetzt);
+  let tz=null,wt=null;
+  if(!tag&&nimm(R('übermorgen')))tag=iso(plus(jetzt,2));
+  if(!tag&&(m=nimm(R('(?:am |nächsten |kommenden |diesen )*('+TAGE.join('|')+')(morgen|vormittag|mittag|nachmittag|abend)?s?')))){wt=TAGE.indexOf(m[1].toLowerCase());tz=m[2]}
+  if(!tag&&wt===null&&nimm(R('morgen')))tag=iso(plus(jetzt,1));
+  if(m=nimm(R('(?:am )?(früh|morgens?|vormittags?|mittags?|nachmittags?|abends?)')))tz=m[1];
+  if(tz){tz=tz.toLowerCase();if(h===null)h=/nachm/.test(tz)?15:/vorm/.test(tz)?10:/mitt/.test(tz)?12:/abend/.test(tz)?19:8;else if(/nachm|abend/.test(tz)&&h<12)h+=12}
+  if(h!==null&&h<=24&&min<60)zeit=zz(h%24)+':'+zz(min);
+  const uhr=zz(jetzt.getHours())+':'+zz(jetzt.getMinutes());
+  if(wt!==null){let n=(wt-jetzt.getDay()+7)%7;if(!n&&zeit&&zeit<=uhr)n=7;tag=iso(plus(jetzt,n))}
+  if(zeit&&!tag)tag=iso(zeit<=uhr?plus(jetzt,1):jetzt);
+ }
+ t=t.replace(R('(?:bitte )?erinnere? mich(?: bitte)?'),' ').replace(R('erinnerung(?: für)?|denk\\w* (?:bitte )?(?:daran|dran)'),' ').replace(R('(?:neuer |neuen |einen |ein |mein |mach |trage? |ich habe )*termine?(?: ein)?'),' ').replace(/\s+/g,' ').trim();
+ t=t.replace(/^(?:(?:bitte|daran|dran|an|für|beim?|am|dass|,|:)(?:\s+|(?=,)))+/i,'').replace(/^,\s*/,'').replace(/^(?:den|die|das)\s+/i,'').replace(/[\s,]+(?:an|am|um|ein)?$/i,'').trim();
+ return{art:erin?'e':(term||tag)?'t':null,texte:t?[gross(t)]:[],tag,zeit};
+}
+const gross=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const teile=t=>t.split(/,|\s+und\s+|\n/i).map(x=>x.trim().replace(/^(?:und|ein paar)\s+/i,'')).filter(Boolean).map(gross);
+const neu=(art,text,tag,zeit)=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),art,text,tag:art=='k'?null:tag||null,zeit:art=='k'?null:zeit||null,fertig:false});
+function eintragen(roh){
+ const v=verstehe(roh);let art=v.art;
+ if(!art&&seite=='einkauf'){art='k';v.texte=teile(roh)}
+ if(!v.texte.length||!art||(art!='k'&&!v.tag)){dialog(null,{text:v.texte[0]||'',art:art||(seite=='erinnerungen'?'e':'t'),tag:v.tag||iso(new Date()),zeit:v.zeit});return}
+ const n=v.texte.map(x=>neu(art,x,v.tag,v.zeit));D.push(...n);fertigMachen();
+ if(art=='e')darfMelden();
+ melde(art=='k'?n.map(x=>x.text).join(', ')+' auf der Einkaufsliste':(art=='e'?'Erinnerung: ':'Termin: ')+n[0].text+', '+wann(n[0]),'Rückgängig',()=>{D=D.filter(x=>!n.includes(x));fertigMachen()});
+}
+function fertigMachen(){sichern();zeige()}
+function tagName(s){const h=new Date();if(s==iso(h))return'heute';if(s==iso(plus(h,1)))return'morgen';return new Date(s+'T12:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}
+const wann=x=>x.tag?tagName(x.tag)+(x.zeit?' um '+x.zeit:''):'ohne Datum';
+let uhrM;
+function melde(t,k,f){const m=$('meldung'),b=m.lastChild;m.firstChild.textContent=t;b.hidden=!k;b.textContent=k||'';b.onclick=()=>{m.hidden=true;f&&f()};m.hidden=false;clearTimeout(uhrM);uhrM=setTimeout(()=>m.hidden=true,k?8000:5000)}
+const el=(n,c,t)=>{const e=document.createElement(n);if(c)e.className=c;if(t!=null)e.textContent=t;return e};
+const sort=(a,b)=>((a.tag||'9')+(a.zeit||'')).localeCompare((b.tag||'9')+(b.zeit||''));
+const vorbei=x=>x.tag&&(x.tag+(x.zeit||'24'))<(iso(new Date())+new Date().toTimeString().slice(0,5));
+function zeile(x,mitTag){
+ const l=el('li',x.art+(x.fertig?' fertig':''));
+ if(x.art!='k')l.append(el('span','zeit',x.zeit||''));
+ const b=el('button','text',x.text);b.type='button';b.onclick=()=>dialog(x);
+ const spaet=x.art=='e'&&!x.fertig&&vorbei(x);if(spaet)l.classList.add('spaet');
+ if(x.art!='k')b.append(el('small','',(x.art=='t'?'Termin':'Erinnerung')+(spaet?', noch offen':'')+(mitTag?', '+tagName(x.tag):'')));
+ l.append(b);
+ const h=el('button','haken');h.type='button';h.setAttribute('aria-pressed',x.fertig);h.setAttribute('aria-label',x.text+' abhaken');h.append(el('i','',x.fertig?'✓':''));
+ h.onclick=()=>{x.fertig=!x.fertig;fertigMachen()};l.append(h);return l}
+function block(titel,liste,leer,mitTag){const m=$('inhalt');if(titel)m.append(el('h2','',titel));if(!liste.length){m.append(el('p','leer',leer));return}const u=el('ul');liste.forEach(x=>u.append(zeile(x,mitTag)));m.append(u);return u}
+function nebenKnopf(t,f){const b=el('button','neben',t);b.type='button';b.onclick=f;$('inhalt').append(b)}
+function zeige(){
+ const jetzt=new Date(),h=iso(jetzt);$('inhalt').textContent='';
+ document.querySelectorAll('#nav button').forEach(b=>b.dataset.s==seite?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ const plan=D.filter(x=>x.art!='k').sort(sort),kauf=D.filter(x=>x.art=='k'),offenK=kauf.filter(x=>!x.fertig),heute=plan.filter(x=>x.tag==h);
+ $('titel').textContent={heute:jetzt.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}),einkauf:'Einkaufsliste',termine:'Termine',erinnerungen:'Erinnerungen'}[seite];
+ const o=heute.filter(x=>!x.fertig).length;
+ $('stand').textContent=seite=='einkauf'?(offenK.length?offenK.length+' noch zu holen':'Nichts zu holen'):seite=='heute'?(o?o+(o==1?' Sache ist':' Sachen sind')+' noch offen':'Heute ist nichts mehr offen'):'';
+ if(seite=='heute'){
+  const alt=plan.filter(x=>x.art=='e'&&!x.fertig&&x.tag&&x.tag<h);if(alt.length)block('Liegen geblieben',alt,'',1);
+  const u=block('Heute',heute,'Noch nichts eingetragen. Sag zum Beispiel: Zahnarzt heute um 15 Uhr.');
+  if(u){const s=jetzt.toTimeString().slice(0,5),i=heute.findIndex(x=>x.zeit&&x.zeit>s);u.insertBefore(el('li','jetzt','Jetzt '+s),i<0?null:u.children[i])}
+  const mo=plan.filter(x=>x.tag==iso(plus(jetzt,1)));if(mo.length)block('Morgen',mo,'');
+  if(offenK.length)block('Einkaufen',offenK,'');
+  nebenKnopf('Daten sichern',ausgeben);nebenKnopf('Sicherung laden',einlesen);
+ }else if(seite=='einkauf'){
+  block('',offenK,'Die Liste ist leer. Sag zum Beispiel: Milch, Eier und Brot.');
+  const f=kauf.filter(x=>x.fertig);if(f.length){block('Im Korb',f,'');nebenKnopf('Korb leeren',()=>{D=D.filter(x=>!f.includes(x));fertigMachen();melde('Korb geleert','Rückgängig',()=>{D.push(...f);fertigMachen()})})}
+ }else{
+  const a=seite=='termine'?'t':'e',l=plan.filter(x=>x.art==a),k=l.filter(x=>a=='t'?x.tag>=h:!x.fertig),w=l.filter(x=>!k.includes(x)).reverse();
+  if(!k.length)block('',[],a=='t'?'Keine Termine. Sag zum Beispiel: Elternabend am Dienstag um 19 Uhr.':'Keine Erinnerungen. Sag zum Beispiel: Erinnere mich morgen um 7 an den Turnbeutel.');
+  [...new Set(k.map(x=>x.tag))].forEach(t=>block(gross(tagName(t)),k.filter(x=>x.tag==t),''));
+  if(w.length)block(a=='t'?'Vorbei':'Erledigt',w.slice(0,20),'',1);
+ }
+}
+function dialog(x,vor){offen=x;const q=x||vor;$('dtitel').textContent=x?'Ändern':'Neuer Eintrag';$('fText').value=q.text;$('fArt').value=q.art;$('fTag').value=q.tag||iso(new Date());$('fZeit').value=q.zeit||'';$('fWeg').hidden=!x;artWahl();$('dlg').showModal()}
+function artWahl(){const k=$('fArt').value=='k';$('fWann').hidden=k;$('fKal').hidden=k||!offen||!offen.tag}
+$('fArt').onchange=artWahl;$('fZu').onclick=()=>$('dlg').close();
+$('form').onsubmit=()=>{const x=neu($('fArt').value,$('fText').value.trim(),$('fTag').value||iso(new Date()),$('fZeit').value);if(!x.text)return;
+ if(offen){const war=offen.tag+offen.zeit;Object.assign(offen,{art:x.art,text:x.text,tag:x.tag,zeit:x.zeit});if(war!=x.tag+x.zeit)delete offen.gemeldet}else D.push(x);if(x.art=='e')darfMelden();fertigMachen();melde('Gespeichert')};
+$('fWeg').onclick=()=>{const x=offen;D=D.filter(y=>y!=x);$('dlg').close();fertigMachen();melde('Gelöscht','Rückgängig',()=>{D.push(x);fertigMachen()})};
+function laden(name,typ,text){const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type:typ}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
+$('fKal').onclick=()=>{const x=offen,d=x.tag.replace(/-/g,''),esc=s=>s.replace(/([\\;,])/g,'\\$1');let von,bis;
+ if(x.zeit){const e=new Date(x.tag+'T'+x.zeit);e.setMinutes(e.getMinutes()+(x.art=='t'?60:15));von='DTSTART:'+d+'T'+x.zeit.replace(':','')+'00';bis='DTEND:'+iso(e).replace(/-/g,'')+'T'+zz(e.getHours())+zz(e.getMinutes())+'00'}
+ else{von='DTSTART;VALUE=DATE:'+d;bis='DTEND;VALUE=DATE:'+iso(plus(new Date(x.tag+'T12:00'),1)).replace(/-/g,'')}
+ laden('termin.ics','text/calendar',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Tagwerk//DE','BEGIN:VEVENT','UID:'+x.id+'@tagwerk','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),von,bis,'SUMMARY:'+esc(x.text),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(x.text),'TRIGGER:-PT'+(x.art=='t'?30:0)+'M','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n'))};
+function ausgeben(){laden('tagwerk-sicherung-'+iso(new Date())+'.json','application/json',JSON.stringify(D))}
+function einlesen(){const i=el('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const a=JSON.parse(await i.files[0].text());if(!Array.isArray(a)||!a.every(x=>x&&x.id&&typeof x.text=='string'&&['t','e','k'].includes(x.art)))throw 0;const da=new Set(D.map(x=>x.id)),n=a.filter(x=>!da.has(x.id));D.push(...n);fertigMachen();melde(n.length+' Einträge geladen')}catch(e){melde('Das ist keine Tagwerk-Sicherung.')}};i.click()}
+$('nav').onclick=e=>{const s=e.target.dataset.s;if(s){seite=s;zeige();scrollTo(0,0)}};
+$('schnell').onsubmit=e=>{e.preventDefault();const t=$('feld').value.trim();if(!t)return;$('feld').value='';eintragen(t)};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+$('mikro').onclick=()=>{
+ if(!SR){melde('Dieser Browser kann keine Sprache erkennen. Öffne Tagwerk in Chrome.');return}
+ if(rec){rec.stop();return}
+ rec=new SR();rec.lang='de-DE';rec.interimResults=true;let text='',fehler='';
+ // Chrome auf Android liefert manchmal denselben Satz mehrfach: nur das letzte Ergebnis zaehlt.
+ rec.onresult=e=>{text=e.results[e.results.length-1][0].transcript;$('feld').value=text};
+ rec.onerror=e=>fehler=e.error;
+ rec.onend=()=>{rec=null;$('mikro').classList.remove('hoert');$('mikro').setAttribute('aria-label','Sprechen');$('feld').placeholder='Schreib oder sprich';$('feld').value='';
+  if(text.trim())eintragen(text);else if(fehler!='aborted')melde({'not-allowed':'Das Mikrofon ist gesperrt. Erlaube es in Chrome über das Symbol links neben der Adresse.',network:'Spracherkennung braucht Internet.','audio-capture':'Das Mikrofon ist gerade belegt.'}[fehler]||'Ich habe nichts gehört. Tipp nochmal auf das Mikrofon.')};
+ try{rec.start();$('mikro').classList.add('hoert');$('mikro').setAttribute('aria-label','Aufnahme beenden');$('feld').value='';$('feld').placeholder='Ich höre zu'}catch(e){rec=null}
+};
+function darfMelden(){if('Notification'in window&&Notification.permission=='default')Notification.requestPermission()}
+async function pruefen(){const j=new Date(),s=iso(j)+j.toTimeString().slice(0,5);
+ const f=D.filter(x=>x.art=='e'&&!x.fertig&&!x.gemeldet&&x.zeit&&x.tag+x.zeit<=s);if(!f.length)return;
+ f.forEach(x=>x.gemeldet=true);sichern();zeige();melde('Erinnerung: '+f.map(x=>x.text).join(', '));if(navigator.vibrate)navigator.vibrate([200,100,200]);
+ try{if(Notification.permission=='granted'){const r=await navigator.serviceWorker.ready;f.forEach(x=>r.showNotification('Tagwerk',{body:x.text,icon:'icon.png',tag:x.id}))}}catch(e){}}
+setInterval(()=>{pruefen();if(!$('dlg').open&&seite=='heute')zeige()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){zeige();pruefen()}});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+let frage=null;
+const alsApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function instZeig(t,k){$('inst').firstChild.textContent=t;$('inst').lastChild.hidden=!k;$('inst').hidden=false}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();frage=e;instZeig('Tagwerk als App auf dein Handy holen',true)});
+addEventListener('appinstalled',()=>instZeig('Fertig. Du findest Tagwerk jetzt bei deinen Apps.',false));
+$('inst').lastChild.onclick=async()=>{if(!frage)return;frage.prompt();await frage.userChoice;frage=null;$('inst').lastChild.hidden=true};
+if(!alsApp&&/iPhone|iPad/.test(navigator.userAgent))instZeig('Als App holen: in Safari auf Teilen tippen, dann auf „Zum Home-Bildschirm“.',false);
+zeige();pruefen();if(kaputt)melde('Gespeicherte Daten waren nicht lesbar. Lade deine letzte Sicherung.');
+</script>
+</body>
+</html>
