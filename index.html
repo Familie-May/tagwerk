@@ -51,6 +51,7 @@ nav [aria-current=page]{color:var(--tinte);font-weight:700;border-color:var(--so
 #meldung span{flex:1}#meldung button{color:var(--sonne);font-weight:700;padding:8px}
 dialog{width:min(94vw,460px);border:0;border-radius:16px;padding:20px;color:var(--tinte)}
 dialog::backdrop{background:#1d2947aa}
+#alarmL p{font-size:20px;font-weight:600;margin:0 0 10px}
 dialog h2{margin:0 0 12px}
 label{display:block;font-size:15px;margin:12px 0 0;color:var(--leise)}
 label input,label select{display:block;width:100%;height:50px;border:2px solid var(--linie);border-radius:8px;padding:0 12px;margin-top:4px;background:#fff;color:var(--tinte);font-size:17px}
@@ -76,6 +77,7 @@ label input,label select{display:block;width:100%;height:50px;border:2px solid v
 <div class="paar" id="fWann"><label>Tag<input id="fTag" type="date"></label><label>Uhrzeit<input id="fZeit" type="time"></label></div>
 <div class="knoepfe"><button class="haupt" value="ok">Speichern</button><button type="button" id="fKal">In den Handy-Kalender</button><button type="button" id="fWeg">Löschen</button><button type="button" id="fZu">Abbrechen</button></div>
 </form></dialog>
+<dialog id="alarm"><h2>Nicht vergessen</h2><div id="alarmL"></div><div class="knoepfe"><button type="button" class="haupt" id="alarmOk">OK</button></div></dialog>
 <script>
 const $=i=>document.getElementById(i),KEY='tagwerk1';
 let D=[],seite='heute',offen=null,kaputt=false;
@@ -122,7 +124,7 @@ function verstehe(roh,jetzt=new Date()){
   if(wt!==null){let n=(wt-jetzt.getDay()+7)%7;if(!n&&zeit&&zeit<=uhr)n=7;tag=iso(plus(jetzt,n))}
   if(zeit&&!tag)tag=iso(zeit<=uhr?plus(jetzt,1):jetzt);
  }
- t=t.replace(R('(?:bitte )?erinnere? mich(?: bitte)?'),' ').replace(R('erinnerung(?: für)?|denk\\w* (?:bitte )?(?:daran|dran)'),' ').replace(R('(?:neuer |neuen |einen |ein |mein |mach |trage? |ich habe )*termine?(?: ein)?'),' ').replace(/\s+/g,' ').trim();
+ t=t.replace(/^\s*(?:bitte )?(?:setze?|trage?|mache?|schreibe?|erstelle?|lege?) (?:bitte )?(?:mir |uns )?/i,' ').replace(R('(?:bitte )?erinnere? mich(?: bitte)?'),' ').replace(R('erinnerung(?: für)?|denk\\w* (?:bitte )?(?:daran|dran)'),' ').replace(R('(?:neuer |neuen |einen |ein |mein |mach |trage? |ich habe )*termine?(?: ein)?'),' ').replace(/\s+/g,' ').trim();
  t=t.replace(/^(?:(?:bitte|daran|dran|an|für|beim?|am|dass|,|:)(?:\s+|(?=,)))+/i,'').replace(/^,\s*/,'').replace(/^(?:den|die|das)\s+/i,'').replace(/[\s,]+(?:an|am|um|ein)?$/i,'').trim();
  return{art:erin?'e':(term||tag)?'t':null,texte:t?[gross(t)]:[],tag,zeit};
 }
@@ -133,8 +135,8 @@ function eintragen(roh){
  const v=verstehe(roh);let art=v.art;
  if(!art&&seite=='einkauf'){art='k';v.texte=teile(roh)}
  if(!v.texte.length||!art||(art!='k'&&!v.tag)){dialog(null,{text:v.texte[0]||'',art:art||(seite=='erinnerungen'?'e':'t'),tag:v.tag||iso(new Date()),zeit:v.zeit});return}
- const n=v.texte.map(x=>neu(art,x,v.tag,v.zeit));D.push(...n);fertigMachen();
- if(art=='e')darfMelden();
+ const n=v.texte.map(x=>neu(art,x,v.tag,v.zeit));n.forEach(frisch);D.push(...n);fertigMachen();
+ if(art!='k')darfMelden();
  melde(art=='k'?n.map(x=>x.text).join(', ')+' auf der Einkaufsliste':(art=='e'?'Erinnerung: ':'Termin: ')+n[0].text+', '+wann(n[0]),'Rückgängig',()=>{D=D.filter(x=>!n.includes(x));fertigMachen()});
 }
 function fertigMachen(){sichern();zeige()}
@@ -172,7 +174,7 @@ function zeige(){
   if(u){const s=jetzt.toTimeString().slice(0,5),i=heute.findIndex(x=>x.zeit&&x.zeit>s);u.insertBefore(el('li','jetzt','Jetzt '+s),i<0?null:u.children[i])}
   const mo=plan.filter(x=>x.tag==iso(plus(jetzt,1)));if(mo.length)block('Morgen',mo,'');
   if(offenK.length)block('Einkaufen',offenK,'');
-  nebenKnopf('Daten sichern',ausgeben);nebenKnopf('Sicherung laden',einlesen);
+  nebenKnopf('Pop-up testen',testen);nebenKnopf('Daten sichern',ausgeben);nebenKnopf('Sicherung laden',einlesen);
  }else if(seite=='einkauf'){
   block('',offenK,'Die Liste ist leer. Sag zum Beispiel: Milch, Eier und Brot.');
   const f=kauf.filter(x=>x.fertig);if(f.length){block('Im Korb',f,'');nebenKnopf('Korb leeren',()=>{D=D.filter(x=>!f.includes(x));fertigMachen();melde('Korb geleert','Rückgängig',()=>{D.push(...f);fertigMachen()})})}
@@ -187,7 +189,7 @@ function dialog(x,vor){offen=x;const q=x||vor;$('dtitel').textContent=x?'Ändern
 function artWahl(){const k=$('fArt').value=='k';$('fWann').hidden=k;$('fKal').hidden=k||!offen||!offen.tag}
 $('fArt').onchange=artWahl;$('fZu').onclick=()=>$('dlg').close();
 $('form').onsubmit=()=>{const x=neu($('fArt').value,$('fText').value.trim(),$('fTag').value||iso(new Date()),$('fZeit').value);if(!x.text)return;
- if(offen){const war=offen.tag+offen.zeit;Object.assign(offen,{art:x.art,text:x.text,tag:x.tag,zeit:x.zeit});if(war!=x.tag+x.zeit)delete offen.gemeldet}else D.push(x);if(x.art=='e')darfMelden();fertigMachen();melde('Gespeichert')};
+ if(offen){const war=offen.tag+offen.zeit+offen.art;Object.assign(offen,{art:x.art,text:x.text,tag:x.tag,zeit:x.zeit});if(war!=x.tag+x.zeit+x.art)frisch(offen)}else{frisch(x);D.push(x)}if(x.art!='k')darfMelden();fertigMachen();melde('Gespeichert')};
 $('fWeg').onclick=()=>{$('dlg').close();loesche(offen)};
 function laden(name,typ,text){const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type:typ}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
 $('fKal').onclick=()=>{const x=offen,d=x.tag.replace(/-/g,''),esc=s=>s.replace(/([\\;,])/g,'\\$1');let von,bis;
@@ -211,11 +213,23 @@ $('mikro').onclick=()=>{
  try{rec.start();$('mikro').classList.add('hoert');$('mikro').setAttribute('aria-label','Aufnahme beenden');$('feld').value='';$('feld').placeholder='Ich höre zu'}catch(e){rec=null}
 };
 function darfMelden(){if('Notification'in window&&Notification.permission=='default')Notification.requestPermission()}
-async function pruefen(){const j=new Date(),s=iso(j)+j.toTimeString().slice(0,5);
- const f=D.filter(x=>x.art=='e'&&!x.fertig&&!x.gemeldet&&x.zeit&&x.tag+x.zeit<=s);if(!f.length)return;
- f.forEach(x=>x.gemeldet=true);sichern();zeige();melde('Erinnerung: '+f.map(x=>x.text).join(', '));if(navigator.vibrate)navigator.vibrate([200,100,200]);
- try{if(Notification.permission=='granted'){const r=await navigator.serviceWorker.ready;f.forEach(x=>r.showNotification('Tagwerk',{body:x.text,icon:'icon.png',tag:x.id}))}}catch(e){}}
-setInterval(()=>{pruefen();if(!$('dlg').open&&seite=='heute')zeige()},30000);
+const inMin=x=>(new Date(x.tag+'T'+x.zeit)-Date.now())/6e4;
+// Termine melden sich 30 Minuten vorher und zum Beginn, Erinnerungen genau zur Uhrzeit.
+function frisch(x){delete x.gemeldet;delete x.vorab;if(x.art=='t'&&x.zeit&&inMin(x)<=31)x.vorab=true;if(x.art=='t'&&x.zeit&&inMin(x)<=-1)x.gemeldet=true}
+function pruefen(){const f=[];let neuGemerkt=false;
+ D.forEach(x=>{if(x.art=='k'||x.fertig||!x.zeit||!x.tag)return;const m=inMin(x);
+  if(m<=0&&!x.gemeldet){x.gemeldet=x.vorab=true;neuGemerkt=true;if(x.art=='e'||m>-60)f.push([x,x.text+(x.art=='t'?', jetzt um '+x.zeit:'')])}
+  else if(m>0&&m<=30&&x.art=='t'&&!x.vorab){x.vorab=true;neuGemerkt=true;f.push([x,x.text+' um '+x.zeit+', in '+Math.ceil(m)+(Math.ceil(m)==1?' Minute':' Minuten')])}});
+ if(neuGemerkt)sichern();if(!f.length)return;zeige();alarm(f.map(a=>a[1]),f[0][0].id)}
+async function alarm(texte,id){
+ const l=$('alarmL');if(!$('alarm').open){l.textContent='';$('alarm').showModal()}
+ texte.forEach(t=>l.append(el('p','',t)));if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);
+ try{if(Notification.permission=='granted'){const g=await navigator.serviceWorker.ready;await g.showNotification('Tagwerk',{body:texte.join('\n'),icon:'icon.png',tag:id,renotify:true,vibrate:[300,150,300]})}}catch(e){}}
+$('alarmOk').onclick=()=>$('alarm').close();
+async function testen(){let p='fehlt';if('Notification'in window){p=Notification.permission;if(p=='default')p=await Notification.requestPermission()}
+ alarm([p=='granted'?'Test: So meldet sich Tagwerk. Oben am Handy sollte die Nachricht auch stehen.':'Test: Das Pop-up in der App geht. Oben am Handy kommt nichts, weil Benachrichtigungen für Tagwerk gesperrt sind. Erlaube sie in den Handy-Einstellungen unter Apps, Tagwerk oder Chrome.'],'test')}
+let minute='';
+setInterval(()=>{pruefen();const m=new Date().toTimeString().slice(0,5);if(m!=minute){minute=m;if(!$('dlg').open&&seite=='heute')zeige()}},5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){zeige();pruefen()}});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
